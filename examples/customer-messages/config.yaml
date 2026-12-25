@@ -1,0 +1,11 @@
+# Fine-tune a small model to read customer messages. The policy stays in messages.py.
+model: Qwen/Qwen3-8B          # open weights, Apache 2.0. Qwen/Qwen3-4B is a cheaper first try
+four_bit: true                # fits a 24 GB NVIDIA GPU
+train_data: train.jsonl
+tests: tests.jsonl
+out: results
+sweep: {ranks: [4, 8, 16], seeds: [0], extend: 1}
+training: {epochs: 2, lr: 0.0001, batch: 4, accumulate: 2, versions: 3, max_len: 512}
+testing: {max_new: 20, final_share: 0.3, leak_similarity: 0.95}
+select: {min_retention: 0.9}
+judges: []                    # every answer has one correct label

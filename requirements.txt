@@ -1,0 +1,11 @@
+accelerate
+datasets
+huggingface_hub
+matplotlib
+numpy
+peft
+pytest
+pyyaml
+safetensors
+torch
+transformers

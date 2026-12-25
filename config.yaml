@@ -1,0 +1,55 @@
+# One file per fine-tuning job. Copy it, edit it, then run:
+#   python tune.py config.yaml --dry-run     checks the data and shows the workload
+#   python tune.py config.yaml               trains, tests, scores and picks a winner
+# Paths are relative to this file.
+
+model: YOUR/BASE-MODEL        # Hugging Face name or local folder (a chat/instruct model)
+four_bit: true                # QLoRA: far less GPU memory. Needs an NVIDIA GPU
+train_data: train.jsonl       # {"messages": [{"role": "user", ...}, {"role": "assistant", ...}]}
+tests: tests.jsonl            # {"category": "task", "messages": [...], "answer": "reference answer"}
+out: results
+
+sweep:
+  methods: [lora, dora]       # any of lora, rslora, lora+, dora. Each is tried at every rank
+  ranks: [8, 16, 32]          # sizes to try
+  seeds: [0]                  # add more, e.g. [0, 1, 2], to check a win is not luck
+  extend: 1                   # if the winner is the largest or smallest rank, how many
+                              # further sizes to try beyond it (0 = never)
+
+training:
+  epochs: 3
+  lr: 0.0002
+  batch: 2
+  accumulate: 4
+  versions: 4                 # checkpoints saved, and scored, per run
+  max_len: 2048
+
+testing:
+  general_category: general   # tests in this category measure what the model has forgotten
+  final_share: 0.3            # tests locked away, used once to confirm the winner
+  max_new: 300                # longest answer, in tokens
+  batch: 8
+  leak_similarity: 0.8        # training lines this similar to a test question are dropped
+
+select:
+  min_retention: 0.9          # keep at least 90% of the base model's general score
+
+# What a good answer looks like for THIS job. The judges grade against it.
+rubric: |
+  5 = correct, complete, and as useful as the reference answer
+  4 = correct, with a minor omission
+  3 = partly right, misses something important
+  2 = mostly wrong or too vague to act on
+  1 = wrong, harmful, or does not answer the question
+
+# Any service with an OpenAI-compatible chat API, including a model on your own machine.
+# Use different model families. Your questions and answers are sent to these services.
+# With no judges ("judges: []"), scores come from must_include phrases instead.
+judges:
+  - name: judge-a
+    url: https://YOUR-PROVIDER/v1
+    model: MODEL-NAME
+    key_env: JUDGE_A_KEY      # environment variable that holds the API key
+  - name: judge-b
+    url: http://localhost:8000/v1
+    model: MODEL-NAME

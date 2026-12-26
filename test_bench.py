@@ -46,3 +46,14 @@ def test_weight_measures_match_full_matrices():
     for i, j, v in m["links"]:
         (a1, b1), (a2, b2) = x[name(i)], x[name(j)]
         assert np.isclose(((b2 @ a2) @ (b1 @ a1)).norm(), v, rtol=.01)
+
+
+def test_split_separates_direction_from_magnitude():
+    import decompose
+    old = torch.tensor([[3.0, 0.0], [0.0, 2.0]])
+    new = torch.tensor([[0.0, 6.0], [0.0, 3.0]])  # row 1 turns 90 degrees and doubles, row 2 only grows by half
+    turn, scale, direction, magnitude = decompose.split(old, new)
+    assert torch.allclose(turn, torch.tensor([90.0, 0.0]), atol=.1)
+    assert torch.allclose(scale, torch.tensor([100.0, 50.0]))
+    assert torch.allclose(direction, torch.tensor([[0.0, 3.0], [0.0, 2.0]]))
+    assert torch.allclose(magnitude, torch.tensor([[6.0, 0.0], [0.0, 3.0]]))

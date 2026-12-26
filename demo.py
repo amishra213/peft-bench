@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""See the whole engine work in about ten minutes, on a laptop, with no downloads.
+"""Controlled experiment on a small synthetic model. Runs on a CPU, needs no downloads.
 
     pip install -r requirements.txt
     python demo.py
@@ -8,8 +8,8 @@ Builds a tiny language model that knows one skill (counting: after n4 comes n5),
 then fine-tunes it on a new one (which zone stores which item) with four methods at
 three sizes each. A good version learns the new skill AND still counts.
 
-Everything here is made up. It shows how the engine behaves, not what a real
-model would score.
+The data is synthetic. The experiment tests the procedure and does not predict how
+the methods rank on full-size models.
 """
 import json
 import random

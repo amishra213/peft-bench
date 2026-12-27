@@ -7,3 +7,4 @@ examples/service/
 examples/search/
 *.safetensors
 .env
+spare_parts/work/

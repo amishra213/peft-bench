@@ -132,7 +132,8 @@ def train(cfg, data, method, rank, seed, out):
            "--data", str(data), "--out", str(folder), "--rank", str(rank), "--seed", str(seed),
            "--method", method]
     for key in ("epochs", "lr", "batch", "accumulate", "versions", "max_len"):
-        cmd += [f"--{key.replace('_', '-')}", str(t[key])]
+        value = t["lr_by_method"].get(method, t["lr"]) if key == "lr" else t[key]
+        cmd += [f"--{key.replace('_', '-')}", str(value)]
     if cfg["four_bit"]:
         cmd.append("--4bit")
     # A separate process, so the GPU is completely free again afterwards
@@ -483,7 +484,7 @@ def load_config(path):
     default = {
         "sweep": {"methods": ["lora"], "ranks": [8, 16, 32, 64], "seeds": [0], "extend": 1},
         "training": {"epochs": 3, "lr": 2e-4, "batch": 2, "accumulate": 4, "versions": 4,
-                     "max_len": 2048},
+                     "max_len": 2048, "lr_by_method": {}},
         "testing": {"general_category": "general", "final_share": 0.3, "max_new": 300,
                     "batch": 8, "leak_similarity": 0.8},
         "select": {"min_retention": 0.9}}

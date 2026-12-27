@@ -19,6 +19,7 @@ sweep:
 training:
   epochs: 3
   lr: 0.0002
+  lr_by_method: {}            # e.g. {lora+: 0.00005}. LoRA+ multiplies its rate by 16 for half its weights
   batch: 2
   accumulate: 4
   versions: 4                 # checkpoints saved, and scored, per run

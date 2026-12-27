@@ -57,3 +57,40 @@ def test_split_separates_direction_from_magnitude():
     assert torch.allclose(scale, torch.tensor([100.0, 50.0]))
     assert torch.allclose(direction, torch.tensor([[0.0, 3.0], [0.0, 2.0]]))
     assert torch.allclose(magnitude, torch.tensor([[6.0, 0.0], [0.0, 3.0]]))
+
+
+def spare():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent / "spare_parts"))
+    import scenarios
+    return scenarios
+
+
+def test_spare_parts_costs_agree_with_simulation():
+    sc, rng = spare(), np.random.default_rng(0)
+    c = {"demand": 5, "leadtime": 3, "price": 1000, "shortage": 500}
+    pipeline = rng.poisson(1.5, 400_000)  # parts on order at a random moment, for one-for-one replenishment
+    for s in range(7):
+        simulated = .02 * 1000 * np.maximum(s - pipeline, 0).mean() + 500 * .5 * (pipeline >= s).mean()
+        assert np.isclose(sc.base_stock(c)[f"stock{s}"], simulated, rtol=.02)
+    d = {"yearly": 4, "years": 3, "price": 200, "shortage": 1000}
+    need = rng.poisson(12, 400_000)
+    for cover, q in ((60, 7), (100, 12), (150, 18)):
+        simulated = 200 * np.maximum(q - need, 0).mean() + 1000 * np.maximum(need - q, 0).mean()
+        assert np.isclose(sc.last_buy(d)[f"cover{cover}"], simulated, rtol=.02)
+
+
+def test_spare_parts_decisions_move_the_right_way():
+    sc = spare()
+    level = lambda **k: int(min((v := sc.base_stock({"demand": 5, "leadtime": 2, "price": 1000, "shortage": 500, **k})), key=v.get)[5:])
+    assert level(shortage=5000) >= level() >= level(shortage=50)
+    assert level(price=100) >= level() >= level(price=3000)
+    assert "lateral" not in sc.sourcing({"downtime": 5, "days": 2, "neighbour": 0, "neighbourdemand": 2, "transfer": 4, "freight": 100})
+    assert sc.classify({"interval": 100, "variation": 10}) == {"smooth": 0}
+    assert sc.classify({"interval": 200, "variation": 80}) == {"lumpy": 0}
+
+
+def test_spare_parts_cases_are_never_shared():
+    train, test = spare().split(600, 150)
+    assert not {x["text"] for x in train} & {x["text"] for x in test}
